@@ -94,7 +94,7 @@ export default function Lesson2FrequencyHopping() {
               </button>
             </div>
           }
-          caption={`First ${hops} hops of the frame over the full ${formatSI(params.totalBandwidthHz, 'Hz')} span. Each colored bar is one dwell (data block k in hop k), exactly B_c = ${formatSI(params.channelBandwidthHz, 'Hz')} tall. The black line is the center frequency.`}
+          caption={`First ${hops} hops of the frame over the full ${formatSI(params.totalBandwidthHz, 'Hz')} span. Each colored bar is one dwell (data block k in hop k), exactly B_c = ${formatSI(params.channelBandwidthHz, 'Hz')} tall (thin at full scale, so hover or use the Grid view). The line and dots mark the center frequency f_c(t).`}
         >
           {plot === 'ft' ? (
             <FreqTimePlot

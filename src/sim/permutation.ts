@@ -66,3 +66,43 @@ export const EXAMPLE_PERMUTATIONS: { id: string; label: string; perm: number[] }
   { id: 'interleave16', label: '16 blocks: 4×4 block interleaver', perm: blockInterleaver(4, 4) },
   { id: 'random16', label: '16 blocks: seeded pseudo-random', perm: randomPermutation(16, 7) },
 ];
+
+export interface PermutationLatency {
+  /**
+   * Minimum transmit-side buffering (in block durations) so that the block
+   * scheduled at time t has already arrived: max_t (p[t] − t), floored at 0.
+   */
+  txDelay: number;
+  /**
+   * Receive-side delay (in block durations) for in-order release: block b can
+   * be released once blocks 0..b have all arrived, at max_{j≤b} q[j];
+   * delay = max_b (max_{j≤b} q[j] − b).
+   */
+  rxDelay: number;
+  /** Per-block in-order release time at the receiver (block index → time). */
+  releaseTime: number[];
+}
+
+export function permutationLatency(p: Permutation): PermutationLatency {
+  const q = invertPermutation(p);
+  let txDelay = 0;
+  p.forEach((orig, t) => {
+    txDelay = Math.max(txDelay, orig - t);
+  });
+  let running = -Infinity;
+  let rxDelay = 0;
+  const releaseTime = q.map((tq, b) => {
+    running = Math.max(running, tq);
+    rxDelay = Math.max(rxDelay, running - b);
+    return running;
+  });
+  return { txDelay, rxDelay, releaseTime };
+}
+
+/** Number of original blocks deliverable in order after `received` transmissions. */
+export function inOrderReleasable(p: Permutation, received: number): number {
+  const q = invertPermutation(p);
+  let k = 0;
+  while (k < q.length && q[k] < received) k++;
+  return k;
+}

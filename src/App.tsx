@@ -31,7 +31,8 @@ export default function App() {
     window.location.hash = `lesson-${n}`;
     setCurrent(n);
     setNavOpen(false);
-    document.querySelector('.main')?.scrollTo({ top: 0 });
+    const main = document.querySelector('.main');
+    if (main) main.scrollTop = 0;
   };
 
   const lesson = LESSONS.find((l) => l.n === current)!;

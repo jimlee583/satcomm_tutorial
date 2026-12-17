@@ -8,6 +8,7 @@ export function BlockSequence({
   dimAfter,
   caption,
   compact,
+  marked,
 }: {
   label: string;
   blocks: (number | null)[];
@@ -17,6 +18,8 @@ export function BlockSequence({
   dimAfter?: number;
   caption?: string;
   compact?: boolean;
+  /** Positions to draw as corrupted (e.g. hit by a jammer burst). */
+  marked?: ReadonlySet<number>;
 }) {
   return (
     <div className="blockseq">
@@ -39,12 +42,13 @@ export function BlockSequence({
             );
           }
           const col = blockColor(b);
+          const bad = marked?.has(pos);
           return (
             <div
               key={pos}
-              className={`block ${highlight === pos ? 'hl' : ''} ${faded ? 'faded' : ''}`}
+              className={`block ${highlight === pos ? 'hl' : ''} ${faded ? 'faded' : ''} ${bad ? 'bad' : ''}`}
               style={{ background: col, color: textOn(col) }}
-              title={`Position ${pos}: data block ${b}`}
+              title={`Position ${pos}: data block ${b}${bad ? ' (corrupted)' : ''}`}
             >
               {b}
               <span className="pos">{pos}</span>
