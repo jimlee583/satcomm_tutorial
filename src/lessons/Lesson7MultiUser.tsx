@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Data } from 'plotly.js';
 import { useParams } from '../state/ParamsContext';
 import { useAnimation } from '../state/useAnimation';
-import { MULTIUSER_MODES, simulateMultiUser, type MultiUserMode } from '../sim/multiuser';
+import { MULTIUSER_MODES, expectedHitRate, simulateMultiUser, type MultiUserMode } from '../sim/multiuser';
 import { hitProbability } from '../sim/derived';
 import { formatPercent } from '../sim/format';
 import { MAX_USERS } from '../sim/params';
@@ -16,6 +16,7 @@ import { Eq } from '../components/Equation';
 import { Term } from '../components/Term';
 import { KnowledgeCheck } from '../components/KnowledgeCheck';
 import { QUIZZES } from './content/quizzes';
+import { OrthogonalCodes } from './OrthogonalCodes';
 
 const HOPS = 40;
 const ZOOM_SLOTS = 25;
@@ -72,22 +73,25 @@ export default function Lesson7MultiUser() {
 
   const curveData: Data[] = useMemo(() => {
     const ks = Array.from({ length: MAX_USERS }, (_, i) => i + 1);
+    const curve = (m: MultiUserMode, name: string, color: string, dash: 'solid' | 'dash' | 'dot'): Data => ({
+      type: 'scatter',
+      mode: 'lines',
+      x: ks,
+      y: ks.map((k) => 100 * expectedHitRate(m, k, N)),
+      name,
+      line: { color, width: m === mode ? 3 : 1.5, dash },
+      hovertemplate: `${name}<br>K = %{x}<br>P_hit = %{y:.2f}%<extra></extra>`,
+    });
     return [
-      {
-        type: 'scatter',
-        mode: 'lines',
-        x: ks,
-        y: ks.map((k) => 100 * hitProbability(N, k)),
-        name: `Analytic, N = ${N}`,
-        line: { color: c.accent, width: 2 },
-        hovertemplate: 'K = %{x}<br>P_hit = %{y:.2f}%<extra></extra>',
-      },
+      curve('random', 'Independent random', c.accent, 'solid'),
+      curve('linear', 'Reed–Solomon (≈)', userColor(2), 'dash'),
+      curve('orthogonal', 'Offset Latin square', userColor(4), 'dot'),
       {
         type: 'scatter',
         mode: 'markers',
         x: [K],
         y: [100 * sim.measuredHitRate],
-        name: `Simulated (${mode === 'random' ? 'random' : 'coordinated'})`,
+        name: 'Simulated (selected code)',
         marker: { size: 11, color: userColor(1), line: { width: 2, color: c.fg } },
         hovertemplate: 'K = %{x}<br>measured = %{y:.2f}%<extra></extra>',
       },
@@ -209,23 +213,27 @@ export default function Lesson7MultiUser() {
               rows={[
                 ['Offered load K/N', sim.load.toFixed(3)],
                 ['Cells occupied', formatPercent(sim.occupancy)],
-                ['Cells with collisions', formatPercent(sim.collisionCellFraction)],
+                ['Cells with collisions', formatPercent(sim.collisionCellFraction, 2)],
                 ['Measured hit rate', formatPercent(sim.measuredHitRate, 2)],
                 [
-                  'Analytic P_hit (independent)',
-                  formatPercent(pAnalytic, 2),
-                  mode === 'orthogonal' ? (K <= N ? 'coordinated → 0' : 'K > N → forced') : '',
+                  'Expected hit rate (this code)',
+                  `${mode === 'linear' ? '≈ ' : ''}${formatPercent(sim.expectedHitRate, 2)}`,
+                  mode === 'orthogonal' ? (K <= N ? 'K ≤ N → 0' : 'K > N → forced') : '',
                 ],
+                ['Independent-random reference', formatPercent(pAnalytic, 2)],
+                ...(mode === 'linear'
+                  ? [['Prime p (slots used)', `${sim.prime} of ${N}`] as [string, string]]
+                  : []),
               ]}
             />
           </div>
           <PlotPanel title="Hit probability vs number of users" kind="quantitative">
             <Plot
               data={curveData}
-              height={260}
+              height={320}
               layout={{
-                margin: { l: 55, r: 10, t: 10, b: 45 },
-                legend: { orientation: 'h', y: 1.15 },
+                margin: { l: 55, r: 10, t: 10, b: 110 },
+                legend: { orientation: 'h', x: 0, y: -0.38, yanchor: 'top' },
                 xaxis: { title: { text: 'Users K' } },
                 yaxis: { title: { text: 'P_hit (%)' }, rangemode: 'tozero' },
               }}
@@ -233,6 +241,8 @@ export default function Lesson7MultiUser() {
           </PlotPanel>
         </div>
       </div>
+
+      <OrthogonalCodes />
 
       <WorkedExample title={`${K} independent users on N = ${N} slots`}>
         <Eq

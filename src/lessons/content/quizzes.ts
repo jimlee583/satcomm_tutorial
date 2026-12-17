@@ -202,6 +202,33 @@ export const QUIZZES: Record<number, QuizQuestion[]> = {
       answer: 1,
       explanation: '1 − 0.99⁹ ≈ 0.0865. This is close to (K−1)/N for small K/N, but slightly below it.',
     },
+    {
+      prompt:
+        'Latin-square code with N = 5 and base sequence c(t) = [3, 0, 4, 1, 2]. Which slot does user 2 use at hop 0?',
+      options: ['2', '3', '5', '0'],
+      answer: 3,
+      explanation: 'f_2(0) = (c(0) + 2) mod 5 = (3 + 2) mod 5 = 0.',
+    },
+    {
+      prompt:
+        'Reed–Solomon hopping over prime p: how often do two users with different slopes a₁ ≠ a₂ collide?',
+      options: ['Never', 'Exactly once every p hops', 'With probability 1/2 each hop', 'On every hop'],
+      answer: 1,
+      explanation:
+        '(a₁ − a₂)·t ≡ b₂ − b₁ (mod p) has exactly one solution t per period when p is prime.',
+    },
+    {
+      prompt: 'Why can each user apply its own independent time-permutation key without breaking orthogonality?',
+      options: [
+        'Because BPSK is orthogonal',
+        'Because the occupied cell depends only on (hop time, user), not on which data block is sent',
+        'Because permutation reduces the hop rate',
+        'It cannot',
+      ],
+      answer: 1,
+      explanation:
+        'Time permutation reorders data within the user’s own dwells; the cell schedule, and so the orthogonality, is unchanged.',
+    },
   ],
   8: [
     {

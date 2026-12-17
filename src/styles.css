@@ -936,3 +936,65 @@ button.ghost {
   padding-left: 10px;
   font-weight: 600;
 }
+
+/* ---------- Orthogonal codes (Lesson 7) ---------- */
+.code-table td,
+.code-table th {
+  text-align: center;
+  white-space: nowrap;
+}
+.code-table tbody th {
+  text-align: left;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+.col-hl {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.future {
+  opacity: 0.3;
+}
+.chip-bad {
+  outline: 2px solid var(--err);
+  outline-offset: 1px;
+}
+.bad-text {
+  color: var(--err);
+  font-weight: 600;
+  font-size: 12px;
+}
+.ok-text {
+  color: var(--ok);
+  font-size: 12px;
+}
+.minigrid {
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+  max-width: 360px;
+}
+.minigrid-axis {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  align-self: center;
+}
+.minigrid-cell {
+  height: 28px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+.minigrid-cell.col-hl {
+  border-color: var(--accent);
+}
+.minigrid-cell.hit {
+  background: var(--muted);
+  color: var(--err);
+  font-size: 15px;
+  border-color: var(--err);
+}

@@ -155,3 +155,54 @@ describe('formatting', () => {
     expect(formatSI(8e6, 'sym/s')).toBe('8 Msym/s');
   });
 });
+
+describe('orthogonal hopping codes', () => {
+  it('Latin-square worked example (N = 5, K = 3) has distinct slots every hop', async () => {
+    const { latinSquareHops } = await import('./multiuser');
+    const rows = latinSquareHops([3, 0, 4, 1, 2], 3, 5);
+    expect(rows).toEqual([
+      [3, 0, 4, 1, 2],
+      [4, 1, 0, 2, 3],
+      [0, 2, 1, 3, 4],
+    ]);
+    for (let t = 0; t < 5; t++) expect(new Set(rows.map((r) => r[t])).size).toBe(3);
+  });
+
+  it('linear congruence: same slope never collides, different slopes collide once per p', async () => {
+    const { pairCollisionsPerPeriod } = await import('./multiuser');
+    expect(pairCollisionsPerPeriod({ a: 1, b: 0 }, { a: 1, b: 2 }, 5)).toBe(0);
+    expect(pairCollisionsPerPeriod({ a: 1, b: 0 }, { a: 2, b: 0 }, 5)).toBe(1);
+    expect(pairCollisionsPerPeriod({ a: 3, b: 1 }, { a: 5, b: 4 }, 97)).toBe(1);
+  });
+
+  it('primes and code assignment', async () => {
+    const { largestPrimeAtMost, linearCodeParams, isPrime } = await import('./multiuser');
+    expect(largestPrimeAtMost(100)).toBe(97);
+    expect(largestPrimeAtMost(12)).toBe(11);
+    expect(isPrime(1)).toBe(false);
+    expect(linearCodeParams(0, 97)).toEqual({ a: 1, b: 0 });
+    expect(linearCodeParams(96, 97)).toEqual({ a: 1, b: 1 });
+  });
+
+  it('linear mode over a full period matches the pairwise property', () => {
+    // 3 users with distinct slopes over exactly p hops: each pair meets once.
+    const r = simulateMultiUser('linear', 3, 7, 7, 1);
+    expect(r.prime).toBe(7);
+    const meetings = r.count.flat().filter((c) => c >= 2).length;
+    expect(meetings).toBeGreaterThanOrEqual(1);
+    expect(meetings).toBeLessThanOrEqual(3);
+    expect(r.cells.every((c) => c.slot < 7)).toBe(true);
+  });
+
+  it('expected hit rates', async () => {
+    const { expectedHitRate } = await import('./multiuser');
+    expect(expectedHitRate('orthogonal', 100, 100)).toBe(0);
+    // K = N + 1: users 0 and N share an offset → 2 of N+1 users always hit
+    expect(expectedHitRate('orthogonal', 101, 100)).toBeCloseTo(2 / 101);
+    expect(expectedHitRate('random', 2, 100)).toBeCloseTo(0.01);
+    expect(expectedHitRate('linear', 2, 100)).toBeCloseTo(1 / 97);
+    // orthogonal simulation agrees with the exact expectation
+    const sim = simulateMultiUser('orthogonal', 101, 100, 30, 4);
+    expect(sim.measuredHitRate).toBeCloseTo(2 / 101);
+  });
+});
