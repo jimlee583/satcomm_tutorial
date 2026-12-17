@@ -18,3 +18,8 @@ build/
 
 # Environment / secrets
 .env
+
+# Node / build
+node_modules/
+coverage/
+*.tsbuildinfo
