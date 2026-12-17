@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useAnimation } from '../state/useAnimation';
 import { TF_VIEWS, tfMapping, type TfView } from '../sim/resourceGrid';
-import { HOP_PATTERNS, hopPattern, type HopPatternKind } from '../sim/hopping';
+import { HOP_PATTERNS, coprimeStride, hopPattern, type HopPatternKind } from '../sim/hopping';
 import { invertPermutation, randomPermutation, blockInterleaver } from '../sim/permutation';
 import { blockColor, textOn } from '../theme/colors';
 import { BlockGridPlot } from '../viz/BlockGridPlot';
@@ -92,6 +92,8 @@ export default function Lesson5Combined() {
         <button onClick={() => setSeed((s) => s + 1)}>Reseed ({seed})</button>
       </div>
 
+      <OptionsExplained permKind={permKind} pattern={pattern} seed={seed} view={view} />
+
       <TransportControls
         state={anim}
         dispatch={dispatch}
@@ -175,5 +177,120 @@ export default function Lesson5Combined() {
 
       <KnowledgeCheck questions={QUIZZES[5]} />
     </article>
+  );
+}
+
+const SEEDED_HOPS: HopPatternKind[] = ['permuted', 'random'];
+
+/** Plain-language explanation of every Lesson 5 control, including exactly what Reseed changes. */
+function OptionsExplained({
+  permKind,
+  pattern,
+  seed,
+  view,
+}: {
+  permKind: PermKind;
+  pattern: HopPatternKind;
+  seed: number;
+  view: TfView;
+}) {
+  const stride = coprimeStride(N_SLOTS);
+  const permSeeded = permKind === 'random';
+  const hopSeeded = SEEDED_HOPS.includes(pattern);
+  const usesPerm = view === 'time' || view === 'combined';
+  const usesHop = view === 'frequency' || view === 'combined';
+
+  const affected: string[] = [];
+  if (permSeeded && usesPerm) affected.push('the block transmission order (permutation)');
+  if (hopSeeded && usesHop) affected.push('the frequency slot used at each transmission time (hop pattern)');
+
+  let reseedNow: string;
+  if (affected.length) {
+    reseedNow = `Reseed will change ${affected.join(' and ')}.`;
+  } else if (view === 'original') {
+    reseedNow = 'The Original view uses neither key, so Reseed has no visible effect here.';
+  } else {
+    reseedNow =
+      'Your current choices are all deterministic for this view, so Reseed has no visible effect. Choose “Seeded pseudo-random” permutation or a seeded hop pattern to see it act.';
+  }
+
+  return (
+    <details className="panel explain" open>
+      <summary>
+        <strong>What do these options do?</strong>{' '}
+        <span className="muted">Permutation, hop pattern and Reseed explained</span>
+      </summary>
+
+      <div className="explain-grid">
+        <div>
+          <h4>Permutation: decides the time order</h4>
+          <dl>
+            <dt className={permKind === 'interleaver' ? 'current' : ''}>3×4 block interleaver</dt>
+            <dd>
+              The 12 blocks are written into a grid of 3 rows × 4 columns one row at a time, then
+              read out one column at a time. Transmission order p = [{blockInterleaver(3, 4).join(', ')}].
+              The structure is fixed and regular: consecutive data blocks end up 3 transmission
+              slots apart. <em>Not affected by Reseed.</em>
+            </dd>
+            <dt className={permKind === 'random' ? 'current' : ''}>Seeded pseudo-random</dt>
+            <dd>
+              A Fisher–Yates shuffle of the 12 blocks, driven by a pseudo-random number generator
+              that starts from the seed. Any of the 12! ≈ 479 million orders is possible, and the
+              gaps between consecutive blocks are irregular. The same seed always produces the
+              same order. <em>Changed by Reseed.</em>
+            </dd>
+          </dl>
+        </div>
+
+        <div>
+          <h4>Hop pattern: decides the frequency at each transmission time</h4>
+          <dl>
+            <dt className={pattern === 'sequential' ? 'current' : ''}>Sequential sweep</dt>
+            <dd>
+              Slot c<sub>t</sub> = t mod {N_SLOTS}: a staircase stepping up one channel per hop.
+              Easy to follow, trivially predictable. <em>Not affected by Reseed.</em>
+            </dd>
+            <dt className={pattern === 'stride' ? 'current' : ''}>Stride (coprime step)</dt>
+            <dd>
+              Slot c<sub>t</sub> = ({stride}·t) mod {N_SLOTS}. Because {stride} and {N_SLOTS} share
+              no common factor, every slot is visited exactly once per {N_SLOTS} hops, and
+              consecutive hops are {stride} channels apart. Deterministic.{' '}
+              <em>Not affected by Reseed.</em>
+            </dd>
+            <dt className={pattern === 'permuted' ? 'current' : ''}>Seeded permutation</dt>
+            <dd>
+              A seeded shuffle of the {N_SLOTS} slots. Each slot is used exactly once per{' '}
+              {N_SLOTS} hops (uniform, no repeats), in an order that looks random.{' '}
+              <em>Changed by Reseed.</em>
+            </dd>
+            <dt className={pattern === 'random' ? 'current' : ''}>Seeded i.i.d. random</dt>
+            <dd>
+              Each hop independently picks one of the {N_SLOTS} slots with equal probability
+              (“i.i.d.” = independent and identically distributed). Slots can repeat and some may
+              go unused. Usage is uniform only on average. <em>Changed by Reseed.</em>
+            </dd>
+          </dl>
+        </div>
+
+        <div>
+          <h4>Reseed (current seed: {seed})</h4>
+          <p>
+            The seed is a whole number that initializes the app's deterministic pseudo-random
+            generator (mulberry32). Pressing <strong>Reseed</strong> adds 1 to it and recomputes
+            only the <em>seeded</em> options: the “Seeded pseudo-random” permutation and the
+            “Seeded permutation” and “Seeded i.i.d. random” hop patterns. The interleaver,
+            sequential and stride options are formulas with no randomness, so they never change.
+          </p>
+          <p>
+            Think of the seed as a stand-in for the shared key a real system would use: the
+            transmitter and receiver run the same generator from the same seed and get the same
+            pattern. Changing the seed is like issuing a new key. Reseed does not reset the
+            animation; blocks move to their new cells from wherever playback is. This generator is
+            for illustration only and is not cryptographically secure.
+          </p>
+          <p className="explain-now">{reseedNow}</p>
+        </div>
+      </div>
+    </details>
   );
 }

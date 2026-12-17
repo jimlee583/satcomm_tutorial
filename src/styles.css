@@ -892,3 +892,47 @@ button.ghost {
   margin: 4px 0;
   padding-left: 18px;
 }
+
+/* ---------- Options explainer ---------- */
+.explain summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+.explain-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 8px 24px;
+  margin-top: 10px;
+  font-size: 13.5px;
+}
+.explain h4 {
+  margin: 4px 0 6px;
+  font-size: 13.5px;
+}
+.explain dl {
+  margin: 0;
+}
+.explain dt {
+  font-weight: 600;
+  margin-top: 8px;
+}
+.explain dt.current::after {
+  content: 'selected';
+  margin-left: 8px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-fg);
+  background: var(--accent);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.explain dd {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+.explain-now {
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+  font-weight: 600;
+}
